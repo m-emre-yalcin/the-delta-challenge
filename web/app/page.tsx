@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
+import { MemberDrawer } from "./components/MemberDrawer";
 import { PersonDrawer } from "./components/PersonDrawer";
 import { PromptBar } from "./components/PromptBar";
 import { ResultCard } from "./components/ResultCard";
@@ -16,7 +17,18 @@ export default function Home() {
   const [recent, setRecent] = useState<string[]>([]); // in memory only: queries can contain personal data
   const [openId, setOpenId] = useState<number | null>(null);
 
-  useEffect(() => { fetch("/api/members").then((r) => r.json()).then(setMembers).catch(() => {}); }, []);
+  const [memberId, setMemberId] = useState<number | null>(null);
+  const [version, setVersion] = useState(0); // bump after member/connector changes to refetch members + health
+
+  useEffect(() => { fetch("/api/members").then((r) => r.json()).then(setMembers).catch(() => {}); }, [version]);
+
+  async function addMember(name: string) {
+    const r = await fetch("/api/members", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ name }) });
+    if (!r.ok) return setError((await r.json()).error ?? r.statusText);
+    setVersion((v) => v + 1);
+    setMemberId((await r.json()).id);
+  }
+  const changed = () => { setVersion((v) => v + 1); setData(null); setScope(""); }; // network changed: old results/routes are stale
 
   async function search(query = q) {
     if (!query.trim()) return;
@@ -39,7 +51,7 @@ export default function Home() {
   const started = data || loading || error;
   return (
     <div className="flex h-dvh">
-      <Sidebar recent={recent} onPick={search} />
+      <Sidebar recent={recent} onPick={search} members={members} onOpenMember={setMemberId} onAddMember={addMember} version={version} />
       <main className="flex-1 overflow-y-auto">
         <div className={`mx-auto flex max-w-3xl flex-col gap-6 px-4 pb-16 transition-[padding] duration-500 ${started ? "pt-8" : "pt-[28vh]"}`}>
           {!started && <h1 className="text-center text-3xl font-semibold tracking-tight">Who should I talk to?</h1>}
@@ -57,6 +69,7 @@ export default function Home() {
         </div>
       </main>
       <PersonDrawer id={openId} onClose={() => setOpenId(null)} />
+      <MemberDrawer id={memberId} onClose={() => setMemberId(null)} onChanged={changed} />
     </div>
   );
 }
