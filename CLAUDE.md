@@ -1,11 +1,13 @@
 # Working agreement
 
-Time-boxed build: 2 hours. Brief arrived at: **__:__ CET** (fill in). I make the
+Time-boxed build: 2 hours. Brief arrived at: **10:00 CET**, deadline **12:00 CET**. I make the
 decisions; you help me build fast and spot problems. Keep replies short.
 
 ## How we work
 
 - **Plan before code.** For each new step, give a 3–5 bullet plan and wait for my OK.
+  Exception: if I say "go", or the step is small and obvious (a fix, a rename, a
+  follow-up to an approved plan), skip the wait: state the plan in one line and do it.
 - **Small steps.** One concern per change, small diffs I can read. No drive-by
   refactors, no extra features I didn't ask for.
 - **Run it, then show it.** Never say something works without running it. Show the
