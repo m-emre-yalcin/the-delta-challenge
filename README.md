@@ -30,7 +30,7 @@ npm test -w api          # CRUD API tests (in-memory DB, synthetic fixtures); np
 
 Next.js app in [web/app](web/app): a collapsible sidebar (members, recent searches, network size, light/dark toggle) and a main area with one search bar.
 
-- Type a request, or click one of the six example requests shown under the bar (their answers are cached, so they come back instantly).
+- Type a request, or click one of the six example requests shown under the bar (their answers are cached, so they come back instantly). ✕ in the bar clears the input and results.
 - Type `@` to search as a member (`@Jonas…`): it fills `member_id`, so that member's own contacts become the best route. The hint under the bar says who you are searching as.
 - Each result card shows the LLM's reason plus colour-coded badges explaining the match: fit score (green 7+, amber 5-6), search keywords found in the role (blue), requested company/location (violet), and the route (direct contact / via member, warm, message count, offline tie).
 - Click a card: a slide-over shows every connection path (member -> person, with a tie-strength bar), about, skills and experience.

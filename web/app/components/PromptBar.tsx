@@ -1,9 +1,9 @@
 import type { Member } from "../types";
 
-type Props = { examples?: string[]; onExample?: (q: string) => void; q: string; setQ: (q: string) => void; onSubmit: () => void; loading: boolean; members: Member[]; scope: string; setScope: (s: string) => void };
+type Props = { onClear?: () => void; examples?: string[]; onExample?: (q: string) => void; q: string; setQ: (q: string) => void; onSubmit: () => void; loading: boolean; members: Member[]; scope: string; setScope: (s: string) => void };
 
 // "@name" picks the member to search as (API takes one member_id); the mention is removed from the query text.
-export function PromptBar({ examples, onExample, q, setQ, onSubmit, loading, members, scope, setScope }: Props) {
+export function PromptBar({ onClear, examples, onExample, q, setQ, onSubmit, loading, members, scope, setScope }: Props) {
   const at = q.match(/@([\p{L} ]*)$/u);
   const sugg = at ? members.filter((m) => m.name.toLowerCase().startsWith(at[1].toLowerCase().trimStart())).slice(0, 5) : [];
   const me = members.find((m) => String(m.id) === scope);
@@ -25,6 +25,7 @@ export function PromptBar({ examples, onExample, q, setQ, onSubmit, loading, mem
         <input aria-label="Search" autoFocus className="min-w-0 flex-1 bg-transparent px-3 py-2 text-base outline-none placeholder:text-muted"
           placeholder="e.g. a seed investor in climate tech in Berlin" value={q} onChange={(e) => setQ(e.target.value)}
           onKeyDown={(e) => { if (sugg.length && (e.key === "Enter" || e.key === "Tab")) { e.preventDefault(); pick(sugg[0]); } }} />
+        {onClear && <button type="button" onClick={onClear} aria-label="Clear search and results" title="Clear" className="rounded-md px-2 text-muted hover:text-fg">✕</button>}
         <button className="rounded-xl bg-fg px-4 py-2 text-sm text-bg disabled:opacity-40" disabled={!q.trim() || loading}>{loading ? "Searching…" : "Search"}</button>
       </form>
       {sugg.length > 0 && (
