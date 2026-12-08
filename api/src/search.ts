@@ -33,7 +33,7 @@ function claude(args: string[], input: string): Promise<string> {
 async function cachedParse<T extends z.ZodType>(schema: T, system: string, user: string): Promise<z.infer<T>> {
   const model = MODELS[provider()];
   const file = CACHE + createHash("sha256").update(model + system + user).digest("hex").slice(0, 24) + ".json";
-  if (existsSync(file)) return schema.parse(JSON.parse(readFileSync(file, "utf8")));
+  if (existsSync(file) && !process.env.NO_CACHE) return schema.parse(JSON.parse(readFileSync(file, "utf8")));
   const parsed = provider() === "api" ? await viaApi(schema, model, system, user) : await viaCli(schema, model, system, user);
   mkdirSync(CACHE, { recursive: true });
   writeFileSync(file, JSON.stringify(parsed));
@@ -97,8 +97,10 @@ function ruleParse(q: string): z.infer<typeof Query> {
 
 export async function search(q: string, memberId?: number) {
   let mode = "llm" as "llm" | "rules";
+  const t0 = performance.now(), ms = () => Math.round(performance.now() - t0), timings = { parse: 0, retrieve: 0, rerank: 0, total: 0 };
   const parsed = await cachedParse(Query, "You turn a networking request into search terms over LinkedIn-style profiles (headline, about, job titles, companies, skills, location). Today is " + new Date().toISOString().slice(0, 10) + ".", q)
     .catch((e) => { console.warn("LLM parse failed, using rules:", e.message); mode = "rules"; return ruleParse(q); });
+  timings.parse = ms();
 
   const ids = new Set<number>();
   const fts = db.prepare(`SELECT rowid id FROM people_fts WHERE people_fts MATCH ? ORDER BY bm25(people_fts, 0, 3, 1, 3, 2, 2, 1) LIMIT 40`).all(ftsQuery(parsed.keywords)) as { id: number }[];
@@ -107,7 +109,8 @@ export async function search(q: string, memberId?: number) {
     (db.prepare(`SELECT id FROM people WHERE company LIKE @c UNION SELECT person_id FROM experience WHERE company LIKE @c LIMIT 40`).all({ c: `%${parsed.company}%` }) as { id: number }[]).forEach((r) => ids.add(r.id));
   const members = new Set((db.prepare(`SELECT id FROM people WHERE is_member = 1`).all() as { id: number }[]).map((r) => r.id));
   const cands = [...ids].filter((id) => !members.has(id)).map((id) => db.prepare(`SELECT id, headline, company, position, location, about, skills, role_as_of FROM people WHERE id=?`).get(id) as Candidate);
-  if (!cands.length) return { q, parsed, results: [] };
+  timings.retrieve = ms() - timings.parse;
+  if (!cands.length) return { q, mode, parsed, candidates: 0, candidate_ids: [], timings: { ...timings, total: ms() }, results: [] };
 
   // Only ids + professional fields go to the LLM (no names, emails, messages).
   const profiles = cands.map((c) => ({
@@ -117,6 +120,7 @@ export async function search(q: string, memberId?: number) {
   const ranked = mode === "rules" ? ruleRank(cands, parsed) : await cachedParse(Ranked,
     "Rank candidate profiles for a networking request. Score 0-10 for fit using only the evidence given; be strict (7+ = clearly fits). Return only candidates scoring >= 5, best first, max 10. Today is " + new Date().toISOString().slice(0, 10) + ".",
     `Request: ${q}\nFit criteria: ${parsed.criteria}\nCandidates (JSON):\n${JSON.stringify(profiles)}`);
+  timings.rerank = ms() - timings.parse - timings.retrieve;
 
   const results = ranked.results.filter((r) => ids.has(r.id)).map((r) => {
     const p = db.prepare(`SELECT id, name, headline, company, position, location, role_source FROM people WHERE id=?`).get(r.id);
@@ -124,7 +128,7 @@ export async function search(q: string, memberId?: number) {
     const direct = memberId ? rs.find((x) => x.member_id === memberId) : undefined;
     return { ...(p as object), score: r.score, why: r.why, best_route: direct ? { ...direct, direct: true } : rs[0], routes: rs };
   });
-  return { q, mode, parsed, candidates: cands.length, results };
+  return { q, mode, parsed, candidates: cands.length, candidate_ids: cands.map((c) => c.id), timings: { ...timings, total: ms() }, results };
 }
 
 // Fallback rank: count matched keywords per field (headline/role weigh more), location filter, explain by listing matches.
