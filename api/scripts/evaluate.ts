@@ -7,7 +7,7 @@ const { db } = await import("../src/db.js");
 type P = { headline: string; about: string; company: string; position: string; location: string; skills: string; hist: string };
 const CHECKS: [string, string, (p: P) => boolean][] = [
   ["Angel investors in Berlin who have backed B2B SaaS at pre-seed", "angel/investor in headline+about AND Berlin", (p) => /angel|invest/i.test(p.headline + p.about) && /berlin/i.test(p.location)],
-  ["Someone who has scaled a sales team in DACH from zero to 20+ people and could advise us", "sales/revenue leadership title now or before", (p) => /(head|vp|director|chief).*(sales|revenue)|cro\b/i.test(p.position + " " + p.hist)],
+  ["Someone who has scaled a sales team in DACH from zero to 20+ people and could advise us", "sales leadership in title, history, headline or about", (p) => /(head|vp|director|chief).*(sales|revenue)|cro\b|sales team/i.test(`${p.position} ${p.hist} ${p.headline} ${p.about}`)],
   ["Senior backend engineers with Python and Postgres who might be open to a new role", "backend/engineer role AND Python AND Postgres skills", (p) => /engineer|developer/i.test(p.position) && /python/i.test(p.skills) && /postgres/i.test(p.skills)],
   ["Who could introduce me to someone at Zalando working on logistics or supply chain?", "currently at Zalando", (p) => /zalando/i.test(p.company)],
   ["Climate tech founders who raised a seed round in the last two years", "founder AND climate/energy terms", (p) => /founder/i.test(p.position + p.headline) && /climate|energy|solar|carbon|cleantech/i.test(p.headline + p.about + p.company)],

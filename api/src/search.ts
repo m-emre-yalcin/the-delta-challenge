@@ -1,27 +1,64 @@
 // Search: LLM parses the request -> FTS5 + SQL candidates -> LLM reranks with a one-line "why". Routes come from edges (plain SQL).
 import Anthropic from "@anthropic-ai/sdk";
 import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod";
+import { spawn } from "node:child_process";
 import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { z } from "zod";
 import { db } from "./db.js";
 
-const MODEL = "claude-opus-5-5";
-const CACHE = new URL("../../results/llm_cache/", import.meta.url).pathname;
+// LLM_PROVIDER (.env): "subscription" (default) = headless Claude Code CLI on the user's Claude login;
+// "api" = Anthropic API with ANTHROPIC_API_KEY. Subscription auth is for personal/local use only.
+const MODELS = { subscription: "opus", api: "claude-opus-5-5" } as const;
+const provider = () => (process.env.LLM_PROVIDER === "api" ? "api" : "subscription");
 let client: Anthropic | undefined; // lazy: constructing without a key throws
+const CACHE = new URL("../../results/llm_cache/", import.meta.url).pathname;
+
+function claude(args: string[], input: string): Promise<string> {
+  const { ANTHROPIC_API_KEY: _drop, ...env } = process.env; // force subscription login, not the key
+  return new Promise((resolve, reject) => {
+    const p = spawn("claude", args, { env, cwd: tmpdir() }); // tmpdir: don't load this repo's CLAUDE.md
+    let out = "", err = "";
+    const timer = setTimeout(() => p.kill(), 180_000);
+    p.stdout.on("data", (d) => (out += d));
+    p.stderr.on("data", (d) => (err += d));
+    p.on("error", reject);
+    p.on("close", (code) => { clearTimeout(timer); code === 0 ? resolve(out) : reject(new Error(`claude exited ${code}: ${(err || out).slice(0, 200)}`)); });
+    p.stdin.end(input);
+  });
+}
 
 // Cache every LLM call by hash of its request so reruns are free and deterministic.
 async function cachedParse<T extends z.ZodType>(schema: T, system: string, user: string): Promise<z.infer<T>> {
-  const file = CACHE + createHash("sha256").update(MODEL + system + user).digest("hex").slice(0, 24) + ".json";
+  const model = MODELS[provider()];
+  const file = CACHE + createHash("sha256").update(model + system + user).digest("hex").slice(0, 24) + ".json";
   if (existsSync(file)) return schema.parse(JSON.parse(readFileSync(file, "utf8")));
+  const parsed = provider() === "api" ? await viaApi(schema, model, system, user) : await viaCli(schema, model, system, user);
+  mkdirSync(CACHE, { recursive: true });
+  writeFileSync(file, JSON.stringify(parsed));
+  return parsed;
+}
+
+async function viaApi<T extends z.ZodType>(schema: T, model: string, system: string, user: string): Promise<z.infer<T>> {
   const res = await (client ??= new Anthropic()).messages.parse({
-    model: MODEL, max_tokens: 16000, output_config: { effort: "low", format: zodOutputFormat(schema) },
+    model, max_tokens: 16000, output_config: { effort: "low", format: zodOutputFormat(schema) },
     system, messages: [{ role: "user", content: user }],
   });
   if (res.stop_reason === "refusal" || !res.parsed_output) throw new Error(`LLM gave no parsed output (${res.stop_reason})`);
-  mkdirSync(CACHE, { recursive: true });
-  writeFileSync(file, JSON.stringify(res.parsed_output));
   return res.parsed_output;
+}
+
+async function viaCli<T extends z.ZodType>(schema: T, model: string, system: string, user: string): Promise<z.infer<T>> {
+  const raw = await claude([
+    "-p", "--output-format", "json", "--model", model, "--system-prompt", system,
+    "--json-schema", JSON.stringify(z.toJSONSchema(schema), (k, v) => (["$schema", "minimum", "maximum"].includes(k) ? undefined : v)), // CLI ignores schemas with these
+    "--tools", "", "--no-session-persistence", "--strict-mcp-config", "--disable-slash-commands", // no tools, nothing saved to disk
+  ], user);
+  const res = JSON.parse(raw);
+  if (res.is_error) throw new Error(`claude error: ${String(res.result).slice(0, 200)}`);
+  if (!res.structured_output) throw new Error(`no structured output: ${String(res.result).slice(0, 120)}`);
+  return schema.parse(res.structured_output);
 }
 
 const Query = z.object({

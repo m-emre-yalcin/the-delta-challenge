@@ -36,5 +36,5 @@ Best route to each person
 ## Status (11:12)
 
 - Done: ingest (dedupe, name cleaning, enrichment override, tie strength), CRUD for members/connectors/people, search (LLM path + rules fallback), UI search page with routes, six examples + proxy eval in `results/`.
-- Blocked: Anthropic API key has no credits -> LLM path untested; rules fallback in use.
+- LLM via Claude Code CLI on subscription (API key had no credits); rules fallback if it fails. Tests: CRUD API, 85% line coverage.
 - Cut: 2-hop routes, intro requests, file upload, auth, person page in UI.

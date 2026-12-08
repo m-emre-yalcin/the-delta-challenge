@@ -14,7 +14,7 @@ const getMember = (mid: number) => db.prepare(`SELECT id, name, headline, locati
 const count = (t: string) => (db.prepare(`SELECT COUNT(*) n FROM ${t}`).get() as { n: number }).n;
 
 app.get("/api/health", (_req, res) => {
-  res.json({ ok: true, people: count("people"), connectors: count("connectors"), edges: count("edges"), llmKey: !!process.env.ANTHROPIC_API_KEY });
+  res.json({ ok: true, people: count("people"), connectors: count("connectors"), edges: count("edges"), llm: process.env.LLM_PROVIDER === "api" ? "api" : "subscription" });
 });
 
 app.get("/api/search", async (req, res) => {
