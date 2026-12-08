@@ -8,13 +8,13 @@ import { db } from "./db.js";
 
 const MODEL = "claude-opus-5-5";
 const CACHE = new URL("../../results/llm_cache/", import.meta.url).pathname;
-const client = new Anthropic();
+let client: Anthropic | undefined; // lazy: constructing without a key throws
 
 // Cache every LLM call by hash of its request so reruns are free and deterministic.
 async function cachedParse<T extends z.ZodType>(schema: T, system: string, user: string): Promise<z.infer<T>> {
   const file = CACHE + createHash("sha256").update(MODEL + system + user).digest("hex").slice(0, 24) + ".json";
   if (existsSync(file)) return schema.parse(JSON.parse(readFileSync(file, "utf8")));
-  const res = await client.messages.parse({
+  const res = await (client ??= new Anthropic()).messages.parse({
     model: MODEL, max_tokens: 16000, output_config: { effort: "low", format: zodOutputFormat(schema) },
     system, messages: [{ role: "user", content: user }],
   });

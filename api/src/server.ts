@@ -1,12 +1,11 @@
 import express, { type NextFunction, type Request, type Response } from "express";
 import { z } from "zod";
 
-try { process.loadEnvFile(new URL("../../.env", import.meta.url).pathname); } catch { /* no .env: rely on real env */ }
-const { db } = await import("./db.js");
-const { importMember, importEnrichment, refresh } = await import("./ingest.js");
-const { search, routes } = await import("./search.js");
+import { db } from "./db.js";
+import { importEnrichment, importMember, refresh } from "./ingest.js";
+import { routes, search } from "./search.js";
 
-const app = express();
+export const app = express();
 app.use(express.json());
 
 const id = (req: Request) => z.coerce.number().int().positive().parse(req.params.id);
@@ -87,6 +86,3 @@ app.use((err: Error, _req: Request, res: Response, _next: NextFunction) => {
   console.error(err.message); // message only: no request bodies / personal data in logs
   res.status(500).json({ error: err.message });
 });
-
-const port = Number(process.env.API_PORT ?? 4000);
-app.listen(port, () => console.log(`api on http://localhost:${port}`));

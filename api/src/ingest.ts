@@ -4,7 +4,7 @@ import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { db } from "./db.js";
 
-export const DATA_DIR = new URL("../../data", import.meta.url).pathname;
+export const DATA_DIR = process.env.DATA_DIR ?? new URL("../../data", import.meta.url).pathname;
 
 export const normUrl = (u: string) => u.trim().toLowerCase().replace(/^https?:\/\/(www\.)?/, "").replace(/\/+$/, "");
 
