@@ -17,3 +17,5 @@ dist/
 
 # local db (derived from personal data)
 *.db
+results/data_profile.txt
+results/llm_cache/

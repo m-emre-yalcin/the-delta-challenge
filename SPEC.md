@@ -32,3 +32,9 @@ Best route to each person
    5. it should bring the best route possible
 3. a simple UI to interfere with the system
    1. mainpage - big search input box, results list, user profile page, ..
+
+## Status (11:12)
+
+- Done: ingest (dedupe, name cleaning, enrichment override, tie strength), CRUD for members/connectors/people, search (LLM path + rules fallback), UI search page with routes, six examples + proxy eval in `results/`.
+- Blocked: Anthropic API key has no credits -> LLM path untested; rules fallback in use.
+- Cut: 2-hop routes, intro requests, file upload, auth, person page in UI.
