@@ -4,7 +4,7 @@
 !.env.example
 
 # raw challenge data (may contain personal data; see README > Privacy)
-data/
+/data/
 *.zip
 
 # deps / build

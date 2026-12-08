@@ -1,0 +1,3 @@
+CONVERSATION ID,CONVERSATION TITLE,FROM,SENDER PROFILE URL,TO,RECIPIENT PROFILE URLS,DATE,SUBJECT,CONTENT,FOLDER
+c1,,Alice Test,https://www.linkedin.com/in/alice-test,Bob Builder,https://www.linkedin.com/in/bob-builder,2026-11-01 10:00:00 UTC,,Thanks so much for the intro yesterday,INBOX
+c1,,Bob Builder,https://www.linkedin.com/in/bob-builder,Alice Test,https://www.linkedin.com/in/alice-test,2026-11-02 10:00:00 UTC,,Happy birthday!!,INBOX
