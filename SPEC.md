@@ -1,30 +1,34 @@
-# Spec: <one-line name of what I'm building>
+# Spec: Networking tool that connects profesisonals
 
-<!-- Write this in the first 15 minutes, before code. Bullets, not prose. Update it if the plan changes. -->
-
-## Problem
-<!-- 2–3 sentences in my own words. Who has the problem, what they need, why it matters. -->
+Connect the right people, ranked, with a short explanation of why each one fits.
+The best route to each person: who in the group knows them, and how well.
 
 ## Users and use
-<!-- Who uses the output and what they do with it next. -->
+
+Users: People with profesisonal objectives
+Use: Networking
 
 ## Inputs
-<!-- Files from the zip: what each holds, size, quality issues spotted while profiling. -->
+
+1. User's profile, data form connectors
+2. Search query
 
 ## Output
-<!-- Exactly what the tool produces (file / API / UI), with a 1-row example. -->
+
+1. List of professionals closest to your search
 
 ## What "good" means
-<!-- How I'll know it works: a metric and/or a hand-checked sample. Be concrete: "8 of 10 top matches are plausible". -->
+
+Best route to each person
 
 ## Approach
-<!-- The simplest design that works, in 3–6 steps. Where an LLM is used and why; where plain code is enough. -->
 
-## Out of scope (for 2 hours)
-<!-- What I'm deliberately not doing. -->
-
-## Assumptions and open questions
-<!-- Things I guessed. Questions I'd ask the team. -->
-
-## Privacy
-<!-- What personal data is in the input, what goes to the LLM, what is stored/committed. -->
+1. simple crud api for user profiles, connectors, ....
+2. searching will be in plain language - so it will be non-deterministic. AI will take over the heavy lifting.
+   1. tech stack: **database**: sqlite, **backend**: typescript, nodejs, express.js. **frond-end**: next.js. ai-requests -> antrophic. assume we have the api key.
+   2. build network graph from the data we have
+   3. the network should be expandable based on new connector data
+   4. the network should be updated if users request to delete data or disconnect connectors
+   5. it should bring the best route possible
+3. a simple UI to interfere with the system
+   1. mainpage - big search input box, results list, user profile page, ..

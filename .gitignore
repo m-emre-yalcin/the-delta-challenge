@@ -14,3 +14,6 @@ __pycache__/
 dist/
 .next/
 .DS_Store
+
+# local db (derived from personal data)
+*.db

@@ -9,8 +9,8 @@
 ```sh
 cp .env.example .env        # add your API key
 # put the challenge data in data/
-<install command>
-<run command>
+npm install
+npm run dev              # api :4000, web :3000 (proxies /api)
 ```
 
 ## Approach
