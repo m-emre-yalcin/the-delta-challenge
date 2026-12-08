@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import type { Health, Member } from "../types";
+import { ThemeToggle } from "./ThemeToggle";
 
 type Props = { recent: string[]; onPick: (q: string) => void; members: Member[]; onOpenMember: (id: number) => void; onAddMember: (name: string) => Promise<void>; version: number };
 
@@ -15,7 +16,8 @@ export function Sidebar({ recent, onPick, members, onOpenMember, onAddMember, ve
   return (
     <nav className={`flex shrink-0 flex-col border-r border-line bg-bg transition-[width] duration-300 ${open ? "w-60" : "w-14"}`}>
       <div className="flex h-14 items-center justify-between border-b border-line px-3">
-        {open && <span className="font-semibold tracking-tight">Delta</span>}
+        {open && <span className="flex-1 font-semibold tracking-tight">Delta</span>}
+        {open && <span className="mr-1"><ThemeToggle /></span>}
         <button onClick={() => setOpen(!open)} aria-label={open ? "Collapse sidebar" : "Expand sidebar"} aria-expanded={open}
           className="rounded-md border border-line px-2 py-0.5 text-muted hover:text-fg">{open ? "‹" : "›"}</button>
       </div>

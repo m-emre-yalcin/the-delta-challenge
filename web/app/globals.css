@@ -8,13 +8,15 @@
   --line: #e5e5e5;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --bg: #111111;
-    --fg: #f2f2f2;
-    --muted: #9a9a9a;
-    --line: #262626;
-  }
+/* Theme is set on <html data-theme> by the script in layout.tsx and the sidebar toggle. */
+@custom-variant dark (&:where([data-theme=dark], [data-theme=dark] *));
+
+[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #111111;
+  --fg: #f2f2f2;
+  --muted: #9a9a9a;
+  --line: #262626;
 }
 
 @theme inline {

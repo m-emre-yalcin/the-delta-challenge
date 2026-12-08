@@ -7,6 +7,16 @@ import { ResultCard } from "./components/ResultCard";
 import { Sidebar } from "./components/Sidebar";
 import type { Member, SearchResponse } from "./types";
 
+// Same requests as api/scripts/examples.ts (results/example_queries.md), so their LLM answers are cached.
+const EXAMPLES = [
+  "Angel investors in Berlin who have backed B2B SaaS at pre-seed",
+  "Someone who has scaled a sales team in DACH from zero to 20+ people and could advise us",
+  "Senior backend engineers with Python and Postgres who might be open to a new role",
+  "Who could introduce me to someone at Zalando working on logistics or supply chain?",
+  "Climate tech founders who raised a seed round in the last two years",
+  "A fractional CFO with experience of fundraising for German GmbHs",
+];
+
 export default function Home() {
   const [q, setQ] = useState("");
   const [data, setData] = useState<SearchResponse | null>(null);
@@ -55,7 +65,7 @@ export default function Home() {
       <main className="flex-1 overflow-y-auto">
         <div className={`mx-auto flex max-w-3xl flex-col gap-6 px-4 pb-16 transition-[padding] duration-500 ${started ? "pt-8" : "pt-[28vh]"}`}>
           {!started && <h1 className="text-center text-3xl font-semibold tracking-tight">Who should I talk to?</h1>}
-          <PromptBar q={q} setQ={setQ} onSubmit={() => search()} loading={loading} members={members} scope={scope} setScope={setScope} />
+          <PromptBar examples={started ? undefined : EXAMPLES} onExample={search} q={q} setQ={setQ} onSubmit={() => search()} loading={loading} members={members} scope={scope} setScope={setScope} />
           {error && <p className="text-sm text-red-600">{error}</p>}
           {data && (
             <p className="text-xs text-muted">
