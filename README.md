@@ -26,6 +26,16 @@ npm test -w api          # CRUD API tests (in-memory DB, synthetic fixtures); np
 - **Network changes**: `POST /api/members/:id/connectors` imports a folder, `DELETE /api/connectors/:id` disconnects; both recompute strengths and prune people nobody in the group knows any more. `DELETE /api/members/:id` erases a member and their exclusive contacts.
 - API: `GET/POST /api/members`, `GET/PATCH/DELETE /api/members/:id`, `POST /api/members/:id/connectors`, `DELETE /api/connectors/:id`, `GET /api/people/:id`, `GET /api/search?q=&member_id=`.
 
+## UI
+
+Next.js app in [web/app](web/app): a collapsible sidebar (members, recent searches, network size, light/dark toggle) and a main area with one search bar.
+
+- Type a request, or click one of the six example requests shown under the bar (their answers are cached, so they come back instantly).
+- Type `@` to search as a member (`@Jonas…`): it fills `member_id`, so that member's own contacts become the best route. The hint under the bar says who you are searching as.
+- Each result card shows the LLM's reason plus colour-coded badges explaining the match: fit score (green 7+, amber 5-6), search keywords found in the role (blue), requested company/location (violet), and the route (direct contact / via member, warm, message count, offline tie).
+- Click a card: a slide-over shows every connection path (member -> person, with a tie-strength bar), about, skills and experience.
+- Click a member in the sidebar: their connectors with edge counts, connect another export folder, disconnect, or delete the member (destructive actions need a second click).
+
 ## Results
 
 - Six brief requests: [results/example_queries.md](results/example_queries.md). Metric: [results/eval.md](results/eval.md), precision@5 against a per-request proxy check on profile fields.
@@ -47,6 +57,9 @@ npm test -w api          # CRUD API tests (in-memory DB, synthetic fixtures); np
 - No temperature control in the CLI; determinism comes from caching responses.
 - Plain-code fallback (rules mode) when the LLM call fails, so the app always works end to end; the UI says when it is used.
 - Show the profile **headline** rather than enrichment experience[0]: in this data, experience entries sometimes contradict the headline (e.g. headline "VP Sales @ Pliant", experience[0] "Customer Success Manager @ Celonis").
+- UI: picked search scope with `@member` in the search bar instead of a row of member pills under it (my call: pills cluttered the start screen). The API takes one `member_id`, so one mention at a time.
+- UI: match badges are computed in the browser from fields the API already returns (score, parsed keywords/company/location, route) rather than asking the LLM for tags: free and consistent.
+- Ranking issue seen while testing the UI: for "angel investor in climate tech in Berlin" the LLM scored Katrin Vogelsang 6/10 while its own reason says "stated focus is B2B SaaS, not climate". Left as-is (no time); the badge shows it as a partial (amber) fit.
 - Eval proxy for the sales request originally read only job titles and scored 0.00 while hand-check showed both results correct; changed it to also read headline/about.
 
 ## Limitations
@@ -57,6 +70,7 @@ npm test -w api          # CRUD API tests (in-memory DB, synthetic fixtures); np
 - Google contact matching by name only: two different people with the same name would be merged.
 - Tie strength weights are hand-picked, not validated.
 - 23 enrichment records have `fetched_at` after today; used as-is.
+- UI checked by hand in Chrome (search, @mention, person drawer, dark mode); theme toggle, example clicks and the member drawer checked only by API calls / rendered HTML. No UI tests; no keyboard navigation in the @ suggestion list.
 - Proxy metric is automatic and rough; only a few cases were hand-checked.
 
 ## Next steps
@@ -72,6 +86,7 @@ npm test -w api          # CRUD API tests (in-memory DB, synthetic fixtures); np
 - The CLI runs with `--no-session-persistence` and no tools, from a temp dir, so prompts with profile data are not saved to disk by Claude Code.
 - Sent to the LLM: the request text and candidates' professional fields keyed by numeric id (headline, role, company, location, skills, experience, first 400 chars of about). No names, emails, messages.
 - `DELETE /api/members/:id` and `DELETE /api/connectors/:id` remove the data and prune contacts no one else in the group knows.
+- The UI keeps recent searches in memory only (gone on reload); the only browser storage is the light/dark choice.
 - Server logs error messages only, no request bodies. API key read from `.env`, never printed.
 
 ## How I used AI
